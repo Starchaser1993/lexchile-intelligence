@@ -1,4 +1,4 @@
-const PDFDocument = require('pdfkit');
+const { PDFDocument, StandardFonts, rgb } = require('pdf-lib');
 const {
   Document,
   Packer,
@@ -68,16 +68,17 @@ function parseForensicLines(content) {
 }
 
 /**
- * Normaliza caracteres fuera de WinAnsi para fuentes estándar de PDF sin alterar tildes ni ñ.
+ * Normaliza caracteres para WinAnsi de fuentes estándar PDF sin alterar tildes ni ñ.
  */
 function toPdfSafeText(text) {
   return String(text || '')
     .replace(/[\u2018\u2019]/g, "'")
     .replace(/[\u201C\u201D]/g, '"')
     .replace(/\u2013/g, '-')
-    .replace(/\u2014/g, '—')
+    .replace(/\u2014/g, '-')
+    .replace(/\u2026/g, '...')
     .replace(/\u00A0/g, ' ')
-    .replace(/[^\x09\x0A\x0D\x20-\x7E\xA0-\xFF\u2014\u2022\u2026]/g, '');
+    .replace(/[^\x20-\x7E\xA0-\xFF]/g, '');
 }
 
 /**
@@ -87,7 +88,6 @@ async function generateDocxBuffer({ title, content }) {
   const blocks = parseForensicLines(content);
   const children = [];
 
-  // Compacta espaciadores consecutivos para mantener una diagramación limpia
   let prevSpacer = false;
   for (const b of blocks) {
     if (b.type === 'spacer') {
@@ -243,112 +243,169 @@ async function generateDocxBuffer({ title, content }) {
 }
 
 /**
- * Genera un buffer PDF vectorial con formato procesal chileno y paginación automática.
+ * Envuelve tokens con estilo (normal/negrita) en líneas ajustadas al ancho de página.
  */
-function generatePdfBuffer({ title, content }) {
-  return new Promise((resolve, reject) => {
-    const doc = new PDFDocument({
-      size: 'LETTER',
-      margins: { top: 72, bottom: 72, left: 85, right: 72 },
-      bufferPages: true,
-      info: {
-        Title: toPdfSafeText(title || 'Escrito Judicial'),
-        Author: 'LexChile Intelligence'
-      }
-    });
+function wrapStyledTokens(tokens, maxWidth, fontSize) {
+  const lines = [];
+  let currentLine = [];
+  let currentWidth = 0;
 
-    const chunks = [];
-    doc.on('data', chunk => chunks.push(chunk));
-    doc.on('end', () => resolve(Buffer.concat(chunks)));
-    doc.on('error', reject);
+  for (const tok of tokens) {
+    const spaceW = tok.font.widthOfTextAtSize(' ', fontSize);
+    const wordW = tok.font.widthOfTextAtSize(tok.text, fontSize);
 
-    const blocks = parseForensicLines(content);
-    let prevSpacer = false;
-    let hasPrinted = false;
-
-    for (const b of blocks) {
-      if (b.type === 'spacer') {
-        if (!prevSpacer && hasPrinted) {
-          prevSpacer = true;
-        }
-        continue;
-      }
-
-      if (prevSpacer) {
-        doc.moveDown(0.55);
-        prevSpacer = false;
-      }
-
-      hasPrinted = true;
-
-      if (b.type === 'tribunal') {
-        doc.moveDown(0.3);
-        doc
-          .font('Times-Bold')
-          .fontSize(12)
-          .fillColor('#111111')
-          .text(toPdfSafeText(b.text), { align: 'center', lineGap: 5 });
-        doc.moveDown(0.45);
-      } else if (b.type === 'heading') {
-        doc.moveDown(0.25);
-        doc
-          .font('Times-Bold')
-          .fontSize(12)
-          .fillColor('#111111')
-          .text(toPdfSafeText(b.text), { align: 'left', lineGap: 5 });
-        doc.moveDown(0.2);
-      } else if (b.type === 'leadin') {
-        doc
-          .font('Times-Bold')
-          .fontSize(11.5)
-          .fillColor('#111111')
-          .text(toPdfSafeText(b.rest ? `${b.lead} ` : b.lead), {
-            align: 'justify',
-            continued: Boolean(b.rest),
-            lineGap: 5
-          });
-        if (b.rest) {
-          doc
-            .font('Times-Roman')
-            .fontSize(11.5)
-            .fillColor('#111111')
-            .text(toPdfSafeText(b.rest), {
-              align: 'justify',
-              lineGap: 5
-            });
-        }
-        doc.moveDown(0.25);
-      } else {
-        doc
-          .font('Times-Roman')
-          .fontSize(11.5)
-          .fillColor('#111111')
-          .text(toPdfSafeText(b.text), {
-            align: 'justify',
-            lineGap: 5
-          });
-        doc.moveDown(0.25);
-      }
+    if (currentLine.length === 0) {
+      currentLine.push({ ...tok, width: wordW });
+      currentWidth = wordW;
+    } else if (currentWidth + spaceW + wordW <= maxWidth) {
+      currentLine.push({ ...tok, width: wordW });
+      currentWidth += spaceW + wordW;
+    } else {
+      lines.push(currentLine);
+      currentLine = [{ ...tok, width: wordW }];
+      currentWidth = wordW;
     }
+  }
 
-    // Numeración de páginas en el pie de cada hoja
-    const range = doc.bufferedPageRange();
-    for (let i = range.start; i < range.start + range.count; i++) {
-      doc.switchToPage(i);
-      const pageLabel = `Página ${i + 1} de ${range.count}`;
-      doc
-        .font('Times-Roman')
-        .fontSize(9)
-        .fillColor('#555555')
-        .text(pageLabel, doc.page.margins.left, doc.page.height - 46, {
-          width: doc.page.width - doc.page.margins.left - doc.page.margins.right,
-          align: 'right',
-          lineBreak: false
+  if (currentLine.length > 0) {
+    lines.push(currentLine);
+  }
+
+  return lines;
+}
+
+/**
+ * Genera un buffer PDF vectorial (pdf-lib, 100% CJS/serverless) con formato procesal chileno.
+ */
+async function generatePdfBuffer({ title, content }) {
+  const pdfDoc = await PDFDocument.create();
+  pdfDoc.setTitle(toPdfSafeText(title || 'Escrito Judicial'));
+  pdfDoc.setAuthor('LexChile Intelligence');
+
+  const regularFont = await pdfDoc.embedFont(StandardFonts.TimesRoman);
+  const boldFont = await pdfDoc.embedFont(StandardFonts.TimesRomanBold);
+
+  const pageWidth = 612;  // Letter width (pt)
+  const pageHeight = 792; // Letter height (pt)
+  const marginTop = 72;
+  const marginBottom = 72;
+  const marginLeft = 85;
+  const marginRight = 72;
+  const maxWidth = pageWidth - marginLeft - marginRight;
+  const inkColor = rgb(0.07, 0.07, 0.07);
+  const footerColor = rgb(0.35, 0.35, 0.35);
+
+  let page = pdfDoc.addPage([pageWidth, pageHeight]);
+  let cursorY = pageHeight - marginTop;
+
+  const ensureSpace = (neededHeight) => {
+    if (cursorY - neededHeight < marginBottom) {
+      page = pdfDoc.addPage([pageWidth, pageHeight]);
+      cursorY = pageHeight - marginTop;
+    }
+  };
+
+  const drawWrappedBlock = (tokens, { fontSize = 11.5, lineHeight = 17.5, align = 'justify' }) => {
+    const lines = wrapStyledTokens(tokens, maxWidth, fontSize);
+    for (let idx = 0; idx < lines.length; idx++) {
+      ensureSpace(lineHeight);
+      const line = lines[idx];
+      const isLastLine = idx === lines.length - 1;
+      const baseSpaceW = regularFont.widthOfTextAtSize(' ', fontSize);
+      const totalWordsW = line.reduce((sum, w) => sum + w.width, 0);
+      const naturalW = totalWordsW + baseSpaceW * Math.max(0, line.length - 1);
+
+      let drawX = marginLeft;
+      let gap = baseSpaceW;
+
+      if (align === 'center') {
+        drawX = marginLeft + Math.max(0, (maxWidth - naturalW) / 2);
+      } else if (align === 'justify' && !isLastLine && line.length > 1) {
+        const extraGap = (maxWidth - totalWordsW) / (line.length - 1);
+        // Evita espacios excesivamente estirados en líneas muy cortas
+        gap = extraGap <= baseSpaceW * 3.5 ? extraGap : baseSpaceW;
+      }
+
+      for (let wIdx = 0; wIdx < line.length; wIdx++) {
+        const word = line[wIdx];
+        page.drawText(word.text, {
+          x: drawX,
+          y: cursorY,
+          size: fontSize,
+          font: word.font,
+          color: inkColor
         });
+        drawX += word.width + gap;
+      }
+
+      cursorY -= lineHeight;
+    }
+  };
+
+  const makeTokens = (text, font) =>
+    toPdfSafeText(text)
+      .split(/\s+/)
+      .filter(Boolean)
+      .map(t => ({ text: t, font }));
+
+  const blocks = parseForensicLines(content);
+  let prevSpacer = false;
+  let hasPrinted = false;
+
+  for (const b of blocks) {
+    if (b.type === 'spacer') {
+      if (!prevSpacer && hasPrinted) {
+        prevSpacer = true;
+      }
+      continue;
     }
 
-    doc.end();
-  });
+    if (prevSpacer) {
+      cursorY -= 9;
+      prevSpacer = false;
+    }
+
+    hasPrinted = true;
+
+    if (b.type === 'tribunal') {
+      cursorY -= 4;
+      drawWrappedBlock(makeTokens(b.text, boldFont), { fontSize: 12, lineHeight: 18, align: 'center' });
+      cursorY -= 8;
+    } else if (b.type === 'heading') {
+      cursorY -= 4;
+      drawWrappedBlock(makeTokens(b.text, boldFont), { fontSize: 12, lineHeight: 18, align: 'left' });
+      cursorY -= 4;
+    } else if (b.type === 'leadin') {
+      const tokens = [
+        ...makeTokens(b.lead, boldFont),
+        ...(b.rest ? makeTokens(b.rest, regularFont) : [])
+      ];
+      drawWrappedBlock(tokens, { fontSize: 11.5, lineHeight: 17.5, align: 'justify' });
+      cursorY -= 4;
+    } else {
+      drawWrappedBlock(makeTokens(b.text, regularFont), { fontSize: 11.5, lineHeight: 17.5, align: 'justify' });
+      cursorY -= 4;
+    }
+  }
+
+  // Numeración de páginas en el pie de cada hoja
+  const pages = pdfDoc.getPages();
+  const totalPages = pages.length;
+  for (let i = 0; i < totalPages; i++) {
+    const p = pages[i];
+    const label = `Página ${i + 1} de ${totalPages}`;
+    const labelW = regularFont.widthOfTextAtSize(label, 9);
+    p.drawText(label, {
+      x: pageWidth - marginRight - labelW,
+      y: 38,
+      size: 9,
+      font: regularFont,
+      color: footerColor
+    });
+  }
+
+  const pdfBytes = await pdfDoc.save();
+  return Buffer.from(pdfBytes);
 }
 
 module.exports = {

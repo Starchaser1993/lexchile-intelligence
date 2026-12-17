@@ -1,11 +1,6 @@
 const express = require('express');
 const router = express.Router();
 const { query } = require('../services/bigquery');
-const {
-  sanitizeFilename,
-  generateDocxBuffer,
-  generatePdfBuffer
-} = require('../services/documentExport');
 
 // GET /api/formatos - Modelos y Escritos Procesales Forenses
 router.get('/', async (req, res) => {
@@ -139,6 +134,11 @@ router.post('/export', async (req, res) => {
       return res.status(413).json({ success: false, error: 'El contenido excede el tamaño máximo permitido.' });
     }
 
+    const {
+      sanitizeFilename,
+      generateDocxBuffer,
+      generatePdfBuffer
+    } = require('../services/documentExport');
     const filename = sanitizeFilename(title, fmt);
 
     if (fmt === 'docx') {
