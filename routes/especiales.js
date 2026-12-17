@@ -108,7 +108,7 @@ router.get('/', async (req, res) => {
     });
   } catch (err) {
     console.error('Error in /api/especiales:', err);
-    res.status(500).json({ success: false, error: err.message });
+    res.status(500).json({ success: false, error: 'Error al consultar tribunales especiales' });
   }
 });
 
@@ -130,7 +130,7 @@ router.get('/filters', async (req, res) => {
     });
   } catch (err) {
     console.error('Error in /api/especiales/filters:', err);
-    res.status(500).json({ success: false, error: err.message });
+    res.status(500).json({ success: false, error: 'Error al consultar tribunales especiales' });
   }
 });
 
@@ -151,7 +151,7 @@ router.get('/:id', async (req, res) => {
     res.json({ success: true, data: rows[0] });
   } catch (err) {
     console.error('Error in /api/especiales/:id:', err);
-    res.status(500).json({ success: false, error: err.message });
+    res.status(500).json({ success: false, error: 'Error al consultar tribunales especiales' });
   }
 });
 

@@ -29,7 +29,7 @@ const App = (() => {
     try {
       const res = await API.getStats();
       if (res && res.stats) {
-        const total = res.stats.totalRegistros || 505561;
+        const total = res.stats.totalRegistros || 1001654;
         const totalElem = document.getElementById('totalCorpusCounter');
         if (totalElem) {
           totalElem.textContent = total.toLocaleString('es-CL');
@@ -84,15 +84,25 @@ const App = (() => {
     if (tab === 'fallos') {
       html = `
         <div class="filter-group">
+          <label class="filter-label" for="filterAnioFallos">Año de Sentencia</label>
+          <select id="filterAnioFallos" class="filter-select" onchange="App.onFilterChange()">
+            <option value="">Todos los Años (2025–2026)</option>
+            <option value="2026">Año 2026</option>
+            <option value="2025">Año 2025</option>
+          </select>
+        </div>
+
+        <div class="filter-group">
           <label class="filter-label" for="filterCorte">Corte / Tribunal</label>
           <select id="filterCorte" class="filter-select" onchange="App.onFilterChange()">
             <option value="">Todas las Cortes</option>
             <option value="Corte Suprema">Corte Suprema</option>
             <option value="C.A. de Santiago">C.A. de Santiago</option>
             <option value="C.A. de San Miguel">C.A. de San Miguel</option>
-            <option value="C.A. de Valparaíso">C.A. de Valparaíso</option>
+            <option value="C.A. de Valpara">C.A. de Valparaíso</option>
             <option value="C.A. de Concepción">C.A. de Concepción</option>
             <option value="C.A. de Temuco">C.A. de Temuco</option>
+            <option value="C.A. de Talca">C.A. de Talca</option>
             <option value="C.A. de La Serena">C.A. de La Serena</option>
             <option value="C.A. de Antofagasta">C.A. de Antofagasta</option>
           </select>
@@ -102,10 +112,12 @@ const App = (() => {
           <label class="filter-label" for="filterSala">Sala</label>
           <select id="filterSala" class="filter-select" onchange="App.onFilterChange()">
             <option value="">Todas las Salas</option>
-            <option value="1ª Sala">Primera Sala (Civil)</option>
-            <option value="2ª Sala">Segunda Sala (Penal)</option>
-            <option value="3ª Sala">Tercera Sala (Constitucional/Adm)</option>
-            <option value="4ª Sala">Cuarta Sala (Laboral)</option>
+            <option value="Primera">Primera Sala (Civil)</option>
+            <option value="Segunda">Segunda Sala (Penal)</option>
+            <option value="Tercera">Tercera Sala (Constitucional/Adm)</option>
+            <option value="Cuarta">Cuarta Sala (Laboral)</option>
+            <option value="Quinta">Quinta Sala</option>
+            <option value="Sexta">Sexta Sala</option>
           </select>
         </div>
 
@@ -115,8 +127,8 @@ const App = (() => {
             <option value="">Todos los Recursos</option>
             <option value="Casación Fondo">Casación en el Fondo</option>
             <option value="Casación Forma">Casación en la Forma</option>
-            <option value="Apelación">Apelación</option>
-            <option value="Protección">Protección</option>
+            <option value="Apelaci">Apelación</option>
+            <option value="Protecci">Protección</option>
             <option value="Amparo">Amparo / Hábeas Corpus</option>
             <option value="Nulidad">Recurso de Nulidad</option>
           </select>
@@ -131,8 +143,10 @@ const App = (() => {
           <label class="filter-label" for="filterResultado">Resultado del Recurso</label>
           <select id="filterResultado" class="filter-select" onchange="App.onFilterChange()">
             <option value="">Cualquier Resultado</option>
-            <option value="Acoge">Acogido</option>
-            <option value="Rechaza">Rechazado</option>
+            <option value="Acog">Acogido / Acogida</option>
+            <option value="Rechaz">Rechazado / Rechazada</option>
+            <option value="Confirm">Confirmada</option>
+            <option value="Revoc">Revocada</option>
             <option value="Inadmisible">Inadmisible</option>
           </select>
         </div>
@@ -150,6 +164,15 @@ const App = (() => {
     } else if (tab === 'causas') {
       html = `
         <div class="filter-group">
+          <label class="filter-label" for="filterAnioCausas">Año de Expediente</label>
+          <select id="filterAnioCausas" class="filter-select" onchange="App.onFilterChange()">
+            <option value="">Todos los Años (2025–2026)</option>
+            <option value="2026">Año 2026</option>
+            <option value="2025">Año 2025</option>
+          </select>
+        </div>
+
+        <div class="filter-group">
           <label class="filter-label" for="filterCompetencia">Competencia</label>
           <select id="filterCompetencia" class="filter-select" onchange="App.onFilterChange()">
             <option value="">Todas las Competencias</option>
@@ -157,12 +180,13 @@ const App = (() => {
             <option value="Penal">Penal (Garantía / TOP)</option>
             <option value="Laboral">Laboral / Cobranza</option>
             <option value="Familia">Familia</option>
+            <option value="Constitucional">Constitucional</option>
           </select>
         </div>
 
         <div class="filter-group">
           <label class="filter-label" for="filterRit">RIT Específico</label>
-          <input type="text" id="filterRit" class="filter-input" placeholder="Ej. C-1234-2026" onchange="App.onFilterChange()" />
+          <input type="text" id="filterRit" class="filter-input" placeholder="Ej. C-1234-2025" onchange="App.onFilterChange()" />
         </div>
 
         <div class="filter-group">
@@ -210,8 +234,8 @@ const App = (() => {
             <option value="">Todos los tipos</option>
             <option value="Código">Códigos de la República</option>
             <option value="Ley">Leyes</option>
-            <option value="DFL">Decretos con Fuerza de Ley (DFL)</option>
-            <option value="DL">Decretos Leyes (DL)</option>
+            <option value="Decreto con Fuerza de Ley">Decretos con Fuerza de Ley (DFL)</option>
+            <option value="Decreto Ley">Decretos Leyes (DL)</option>
             <option value="Decreto">Decretos Supremos</option>
           </select>
         </div>
@@ -257,7 +281,7 @@ const App = (() => {
             <option value="Penal">Derecho Penal</option>
             <option value="Constitucional">Derecho Constitucional</option>
             <option value="Administrativo">Derecho Administrativo</option>
-            <option value="Laboral">Derecho del Trabajo</option>
+            <option value="Trabajo">Derecho del Trabajo</option>
             <option value="Comercial">Derecho Comercial</option>
             <option value="Tributario">Derecho Tributario</option>
           </select>
@@ -293,11 +317,13 @@ const App = (() => {
           <label class="filter-label" for="filterTipoDocFmt">Tipo de Escrito</label>
           <select id="filterTipoDocFmt" class="filter-select" onchange="App.onFilterChange()">
             <option value="">Todos los Tipos</option>
-            <option value="Demanda">Demanda / Querella</option>
+            <option value="Escrito de Trámite">Escrito de Trámite</option>
+            <option value="Demanda">Demanda</option>
+            <option value="Querella">Querella</option>
             <option value="Contestación">Contestación de Demanda</option>
             <option value="Recurso">Recursos Procesales</option>
-            <option value="Téngase Presente">Téngase Presente</option>
-            <option value="Medida Cautelar">Medidas Cautelares / Precautorias</option>
+            <option value="Contrato">Contratos</option>
+            <option value="Minuta Notarial">Minuta Notarial</option>
           </select>
         </div>
       `;
@@ -312,6 +338,7 @@ const App = (() => {
     const tab = state.currentTab;
 
     if (tab === 'fallos') {
+      const anio = document.getElementById('filterAnioFallos')?.value;
       const corte = document.getElementById('filterCorte')?.value;
       const sala = document.getElementById('filterSala')?.value;
       const recurso = document.getElementById('filterRecurso')?.value;
@@ -320,6 +347,7 @@ const App = (() => {
       const desde = document.getElementById('filterFechaDesde')?.value;
       const hasta = document.getElementById('filterFechaHasta')?.value;
 
+      if (anio) filters.anio = anio;
       if (corte) filters.corte = corte;
       if (sala) filters.sala = sala;
       if (recurso) filters.recurso = recurso;
@@ -328,6 +356,7 @@ const App = (() => {
       if (desde) filters.fecha_desde = desde;
       if (hasta) filters.fecha_hasta = hasta;
     } else if (tab === 'causas') {
+      const anio = document.getElementById('filterAnioCausas')?.value;
       const comp = document.getElementById('filterCompetencia')?.value;
       const rit = document.getElementById('filterRit')?.value;
       const ruc = document.getElementById('filterRuc')?.value;
@@ -335,6 +364,7 @@ const App = (() => {
       const parte = document.getElementById('filterParte')?.value;
       const proc = document.getElementById('filterProcedimiento')?.value;
 
+      if (anio) filters.anio = anio;
       if (comp) filters.competencia = comp;
       if (rit) filters.rit = rit;
       if (ruc) filters.ruc = ruc;
@@ -440,7 +470,7 @@ const App = (() => {
           if (res.cached || res.fromClientCache) {
             cacheIndicator.textContent = `Caché · ${elapsedMs} ms`;
           } else {
-            cacheIndicator.textContent = `BigQuery · ${elapsedMs} ms`;
+            cacheIndicator.textContent = `Consulta · ${elapsedMs} ms`;
           }
         }
 
@@ -824,7 +854,7 @@ const App = (() => {
 
     const kickerMap = {
       'fallo': 'Jurisprudencia Judicial · PJUD',
-      'causa': 'Expediente Judicial · 2026',
+      'causa': 'Expediente Judicial · PJUD',
       'especial': 'Jurisdicción Especial',
       'ley': 'Legislación Vigente · BCN',
       'doctrina-admin': 'Doctrina Administrativa · CGR / SII',
@@ -850,6 +880,7 @@ const App = (() => {
 
     drawer.classList.add('open');
     document.body.classList.add('drawer-open');
+    bodyElem.scrollTop = 0;
     refreshHighlightsUI();
 
     try {
@@ -923,35 +954,45 @@ const App = (() => {
 
   function renderFalloDetail(f, title, meta, citBox, body, footer) {
     const cit = Citations.formatCitationByStyle('fallo', f, state.citationStyle);
+    const organo = f.corte || f.tribunal || 'Poder Judicial de Chile';
+    const metaParts = [
+      organo,
+      f.sala || null,
+      f.rol_numero ? `Rol ${f.rol_numero}` : 'Rol S/R'
+    ].filter(Boolean);
+    const previewText = f.texto_sentencia_preview || '';
+    const isTruncatedPreview = previewText.trim().endsWith('...');
+    const isDirectPdf = typeof f.url_acceso_sentencia === 'string' && /\.pdf(\?|$)/i.test(f.url_acceso_sentencia);
+
     title.textContent = f.caratulado || 'Sentencia Judicial';
-    meta.textContent = `${f.corte || ''} · ${f.sala || 'Pleno'} · Rol ${f.rol_numero || 'S/R'}`;
+    meta.textContent = metaParts.join(' · ');
     citBox.textContent = cit;
 
     body.innerHTML = `
       <div class="metadata-grid">
         <div class="metadata-item">
-          <span class="metadata-item-label">Corte y Sala</span>
-          <span class="metadata-item-val">${UI.escapeHtml(f.corte || '')} (${UI.escapeHtml(f.sala || 'Pleno')})</span>
+          <span class="metadata-item-label">${f.corte ? 'Corte y Sala' : 'Tribunal'}</span>
+          <span class="metadata-item-val">${UI.escapeHtml(organo)}${f.sala ? ` (${UI.escapeHtml(f.sala)})` : ''}</span>
         </div>
         <div class="metadata-item">
-          <span class="metadata-item-label">Rol del Recurso</span>
+          <span class="metadata-item-label">Rol / RIT</span>
           <span class="metadata-item-val val-mono">${UI.escapeHtml(f.rol_numero || 'S/N')}</span>
         </div>
         <div class="metadata-item">
           <span class="metadata-item-label">Fecha Dictación</span>
-          <span class="metadata-item-val">${UI.escapeHtml(Citations.formatDateCL(f.fecha_sentencia))}</span>
+          <span class="metadata-item-val">${UI.escapeHtml(Citations.formatDateCL(f.fecha_sentencia) || 'Sin fecha')}</span>
         </div>
         <div class="metadata-item">
-          <span class="metadata-item-label">Tipo Recurso</span>
-          <span class="metadata-item-val">${UI.escapeHtml(f.tipo_recurso || 'Ordinario')}</span>
+          <span class="metadata-item-label">${f.tipo_recurso ? 'Tipo Recurso' : 'Tipo Tribunal'}</span>
+          <span class="metadata-item-val">${UI.escapeHtml(f.tipo_recurso || f.tipo_tribunal || 'No especificado')}</span>
         </div>
         <div class="metadata-item">
           <span class="metadata-item-label">Resultado</span>
-          <span class="metadata-item-val">${UI.escapeHtml(f.resultado_recurso || 'Fallado')}</span>
+          <span class="metadata-item-val">${UI.escapeHtml(f.resultado_recurso || 'No especificado')}</span>
         </div>
         <div class="metadata-item">
           <span class="metadata-item-label">Magistrados / Jueces</span>
-          <span class="metadata-item-val">${UI.escapeHtml(f.ministros_o_jueces || 'Corte')}</span>
+          <span class="metadata-item-val">${UI.escapeHtml(f.ministros_o_jueces || 'No especificado')}</span>
         </div>
       </div>
 
@@ -964,10 +1005,10 @@ const App = (() => {
 
       <div>
         <div class="reading-section-heading">
-          <span>Texto y Considerandos de la Sentencia</span>
+          <span>${isTruncatedPreview ? 'Extracto / Vista Previa de la Sentencia (PJUD)' : 'Texto y Considerandos de la Sentencia'}</span>
           <span class="reading-hint">Selecciona texto y usa la barra de subrayado</span>
         </div>
-        <div class="document-reading-area">${UI.escapeHtml(f.texto_sentencia_preview || 'Texto íntegro en expediente judicial.')}</div>
+        <div class="document-reading-area">${UI.escapeHtml(previewText || 'Texto íntegro disponible en el portal oficial del Poder Judicial.')}</div>
       </div>
 
       ${renderHighlightsSummaryMarkup()}
@@ -979,7 +1020,7 @@ const App = (() => {
       </button>
       ${f.url_acceso_sentencia ? `
         <a href="${UI.escapeHtml(f.url_acceso_sentencia)}" target="_blank" rel="noopener noreferrer" class="btn-action btn-action-seal">
-          Abrir PDF Oficial PJUD ↗
+          ${isDirectPdf ? 'Abrir PDF Oficial PJUD ↗' : 'Ver en Portal PJUD ↗'}
         </a>
       ` : ''}
     `;
@@ -1273,11 +1314,20 @@ const App = (() => {
 
     footer.innerHTML = `
       <button type="button" class="btn-action btn-action-primary" onclick="App.copyEditedTemplate()">
-        Copiar Escrito para Presentar
+        Copiar Escrito
       </button>
-      <button type="button" class="btn-action btn-action-seal" onclick="App.downloadTemplateFile('${UI.escapeHtml(fmt.titulo || 'Escrito')}')">
-        Descargar Escrito (.txt)
-      </button>
+      <div class="export-actions-group" role="group" aria-label="Descargar escrito en distintos formatos">
+        <span class="export-group-label">Descargar:</span>
+        <button type="button" class="btn-action" data-export-fmt="txt" onclick="App.downloadTemplateFile('txt', this)">
+          .TXT
+        </button>
+        <button type="button" class="btn-action btn-action-docx" data-export-fmt="docx" onclick="App.downloadTemplateFile('docx', this)">
+          .DOCX
+        </button>
+        <button type="button" class="btn-action btn-action-seal" data-export-fmt="pdf" onclick="App.downloadTemplateFile('pdf', this)">
+          .PDF
+        </button>
+      </div>
     `;
   }
 
@@ -1290,12 +1340,65 @@ const App = (() => {
     }
   }
 
-  function downloadTemplateFile(title) {
+  async function downloadTemplateFile(format = 'txt', triggerBtn = null) {
     const editor = document.getElementById('templateContentEditor');
-    if (editor) {
-      const cleanTitle = (title || 'escrito_procesal').replace(/[^a-zA-Z0-9_\-]/g, '_');
-      Citations.downloadTextFile(`${cleanTitle}.txt`, editor.value);
-      UI.showToast('Archivo descargado correctamente');
+    if (!editor) return;
+
+    const content = editor.value || '';
+    if (!content.trim()) {
+      UI.showToast('El borrador del escrito está vacío');
+      return;
+    }
+
+    const fmt = String(format || 'txt').toLowerCase();
+    const resolvedTitle = state.activeDocData?.titulo || 'escrito_procesal';
+    const cleanTitle = resolvedTitle
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-zA-Z0-9_\-\s]/g, '')
+      .trim()
+      .replace(/\s+/g, '_')
+      .slice(0, 80) || 'escrito_procesal';
+
+    if (fmt === 'txt') {
+      Citations.downloadTextFile(`${cleanTitle}.txt`, content);
+      UI.showToast('Escrito descargado en formato TXT');
+      return;
+    }
+
+    const prevLabel = triggerBtn ? triggerBtn.textContent : '';
+    if (triggerBtn) {
+      triggerBtn.disabled = true;
+      triggerBtn.textContent = 'Generando...';
+    }
+
+    try {
+      const res = await fetch('/api/formatos/export', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          format: fmt,
+          title: resolvedTitle,
+          content
+        })
+      });
+
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        throw new Error(errData.error || 'No se pudo generar el archivo');
+      }
+
+      const blob = await res.blob();
+      Citations.downloadBlob(`${cleanTitle}.${fmt}`, blob);
+      UI.showToast(`Escrito descargado en formato ${fmt.toUpperCase()}`);
+    } catch (err) {
+      console.error(`Error exportando ${fmt}:`, err);
+      UI.showToast(err.message || `Error al generar el archivo ${fmt.toUpperCase()}`);
+    } finally {
+      if (triggerBtn) {
+        triggerBtn.disabled = false;
+        triggerBtn.textContent = prevLabel;
+      }
     }
   }
 

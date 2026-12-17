@@ -1,6 +1,11 @@
 const express = require('express');
 const router = express.Router();
 const { query } = require('../services/bigquery');
+const {
+  sanitizeFilename,
+  generateDocxBuffer,
+  generatePdfBuffer
+} = require('../services/documentExport');
 
 // GET /api/formatos - Modelos y Escritos Procesales Forenses
 router.get('/', async (req, res) => {
@@ -95,7 +100,7 @@ router.get('/', async (req, res) => {
     });
   } catch (err) {
     console.error('Error in /api/formatos:', err);
-    res.status(500).json({ success: false, error: err.message });
+    res.status(500).json({ success: false, error: 'Error al consultar los formatos forenses' });
   }
 });
 
@@ -112,7 +117,47 @@ router.get('/categorias', async (req, res) => {
     res.json({ success: true, categorias: rows });
   } catch (err) {
     console.error('Error in /api/formatos/categorias:', err);
-    res.status(500).json({ success: false, error: err.message });
+    res.status(500).json({ success: false, error: 'Error al consultar los formatos forenses' });
+  }
+});
+
+// POST /api/formatos/export - Exporta el escrito editado en formato PDF o DOCX
+router.post('/export', async (req, res) => {
+  try {
+    const { format, title, content } = req.body || {};
+    const fmt = String(format || '').trim().toLowerCase();
+
+    if (fmt !== 'pdf' && fmt !== 'docx') {
+      return res.status(400).json({ success: false, error: 'Formato no soportado. Usa pdf o docx.' });
+    }
+
+    if (typeof content !== 'string' || !content.trim()) {
+      return res.status(400).json({ success: false, error: 'El contenido del escrito está vacío.' });
+    }
+
+    if (content.length > 500000) {
+      return res.status(413).json({ success: false, error: 'El contenido excede el tamaño máximo permitido.' });
+    }
+
+    const filename = sanitizeFilename(title, fmt);
+
+    if (fmt === 'docx') {
+      const buffer = await generateDocxBuffer({ title, content });
+      res.setHeader(
+        'Content-Type',
+        'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+      );
+      res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+      return res.send(buffer);
+    }
+
+    const buffer = await generatePdfBuffer({ title, content });
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+    return res.send(buffer);
+  } catch (err) {
+    console.error('Error in POST /api/formatos/export:', err);
+    res.status(500).json({ success: false, error: 'Error al generar el documento para descarga' });
   }
 });
 
@@ -133,7 +178,7 @@ router.get('/:id', async (req, res) => {
     res.json({ success: true, data: rows[0] });
   } catch (err) {
     console.error('Error in /api/formatos/:id:', err);
-    res.status(500).json({ success: false, error: err.message });
+    res.status(500).json({ success: false, error: 'Error al consultar los formatos forenses' });
   }
 });
 

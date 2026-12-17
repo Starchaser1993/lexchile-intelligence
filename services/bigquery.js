@@ -94,6 +94,28 @@ function setCache(key, data, ttlMs = CACHE_TTL_MS) {
   cache.set(key, { data, expiresAt: Date.now() + ttlMs });
 }
 
+function normalizeBigQueryValue(val) {
+  if (val === null || val === undefined) return val;
+  if (Array.isArray(val)) return val.map(normalizeBigQueryValue);
+  if (typeof val === 'object') {
+    // Desenvuelve tipos BigQueryDate, BigQueryTimestamp, BigQueryDatetime y BigQueryTime ({ value: "..." })
+    const keys = Object.keys(val);
+    if (keys.length === 1 && keys[0] === 'value' && typeof val.value === 'string') {
+      return val.value;
+    }
+    const normalized = {};
+    for (const [k, v] of Object.entries(val)) {
+      normalized[k] = normalizeBigQueryValue(v);
+    }
+    return normalized;
+  }
+  return val;
+}
+
+function normalizeRows(rows) {
+  return rows.map(row => normalizeBigQueryValue(row));
+}
+
 /**
  * Ejecuta una consulta BigQuery con cache transparente
  */
@@ -106,13 +128,14 @@ async function query(sql, params = {}, options = {}) {
     }
   }
 
-  const [rows] = await bq.query({
+  const [rawRows] = await bq.query({
     query: sql,
     params,
     location: LOCATION,
     useLegacySql: false
   });
 
+  const rows = normalizeRows(rawRows);
   setCache(cacheKey, rows);
   return { rows, cached: false };
 }
@@ -126,9 +149,13 @@ async function getGlobalStats() {
   if (cached) return cached;
 
   const sql = `
-    SELECT 'fallos_publicos' as dataset, COUNT(*) as count FROM \`fallos-juridicos.fallos_publicos.sentencias_2026\`
+    SELECT 'fallos_publicos' as dataset,
+      (SELECT COUNT(*) FROM \`fallos-juridicos.fallos_publicos.sentencias_2026\`) +
+      (SELECT COUNT(*) FROM \`fallos-juridicos.fallos_publicos.sentencias_2025\`) as count
     UNION ALL
-    SELECT 'causas' as dataset, COUNT(*) as count FROM \`fallos-juridicos.causas.causas_2026\`
+    SELECT 'causas' as dataset,
+      (SELECT COUNT(*) FROM \`fallos-juridicos.causas.causas_2026\`) +
+      (SELECT COUNT(*) FROM \`fallos-juridicos.causas.causas_2025\`) as count
     UNION ALL
     SELECT 'tribunales_especiales' as dataset, COUNT(*) as count FROM \`fallos-juridicos.tribunales_especiales.sentencias_especiales\`
     UNION ALL
@@ -157,14 +184,14 @@ async function getGlobalStats() {
   } catch (err) {
     console.warn('BigQuery getGlobalStats error (usando estadísticas fallback):', err.message);
     const fallbackStats = {
-      fallos_publicos: 186095,
-      causas: 131414,
+      fallos_publicos: 476544,
+      causas: 339672,
       tribunales_especiales: 15511,
       legislacion_chile: 62697,
       doctrina_administrativa: 58128,
       doctrina_juridica: 45000,
       formatos_juridicos: 4102,
-      total: 505561
+      total: 1001654
     };
     setCache(cacheKey, fallbackStats, 15 * 60 * 1000);
     return fallbackStats;

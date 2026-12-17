@@ -9,9 +9,9 @@ router.get('/', async (req, res) => {
     res.json({
       success: true,
       stats: {
-        totalRegistros: stats.total || 505561,
-        jurisprudenciaPjud: stats.fallos_publicos || 186095,
-        causasPjud: stats.causas || 131414,
+        totalRegistros: stats.total || 1001654,
+        jurisprudenciaPjud: stats.fallos_publicos || 476544,
+        causasPjud: stats.causas || 339672,
         legislacionBcn: stats.legislacion_chile || 62697,
         doctrinaAdministrativa: stats.doctrina_administrativa || 58128,
         doctrinaJuridica: stats.doctrina_juridica || 45000,
@@ -22,7 +22,7 @@ router.get('/', async (req, res) => {
     });
   } catch (err) {
     console.error('Error in /api/stats:', err);
-    res.status(500).json({ success: false, error: err.message });
+    res.status(500).json({ success: false, error: 'Error al obtener estadísticas del archivo' });
   }
 });
 

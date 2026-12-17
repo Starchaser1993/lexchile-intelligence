@@ -101,7 +101,7 @@ router.get('/', async (req, res) => {
     });
   } catch (err) {
     console.error('Error in /api/doctrina-juridica:', err);
-    res.status(500).json({ success: false, error: err.message });
+    res.status(500).json({ success: false, error: 'Error al consultar la doctrina jurídica' });
   }
 });
 
@@ -122,7 +122,7 @@ router.get('/:id', async (req, res) => {
     res.json({ success: true, data: rows[0] });
   } catch (err) {
     console.error('Error in /api/doctrina-juridica/:id:', err);
-    res.status(500).json({ success: false, error: err.message });
+    res.status(500).json({ success: false, error: 'Error al consultar la doctrina jurídica' });
   }
 });
 

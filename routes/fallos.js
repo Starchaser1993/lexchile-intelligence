@@ -2,11 +2,28 @@ const express = require('express');
 const router = express.Router();
 const { query } = require('../services/bigquery');
 
-// GET /api/fallos - Búsqueda de jurisprudencia judicial 2026
+// Fuente unificada de sentencias PJUD (2025 y 2026) con selección optimizada por año
+function getFallosSource(anio) {
+  const normalized = String(anio || '').trim();
+  if (normalized === '2025') {
+    return '`fallos-juridicos.fallos_publicos.sentencias_2025`';
+  }
+  if (normalized === '2026') {
+    return '`fallos-juridicos.fallos_publicos.sentencias_2026`';
+  }
+  return `(
+    SELECT * FROM \`fallos-juridicos.fallos_publicos.sentencias_2026\`
+    UNION ALL
+    SELECT * FROM \`fallos-juridicos.fallos_publicos.sentencias_2025\`
+  )`;
+}
+
+// GET /api/fallos - Búsqueda de jurisprudencia judicial (2025–2026)
 router.get('/', async (req, res) => {
   try {
     const {
       q,
+      anio,
       corte,
       sala,
       recurso,
@@ -30,6 +47,7 @@ router.get('/', async (req, res) => {
       conditions.push(`(
         LOWER(caratulado) LIKE @qTerm OR
         LOWER(rol_numero) LIKE @qTerm OR
+        LOWER(tribunal) LIKE @qTerm OR
         LOWER(materia) LIKE @qTerm OR
         LOWER(descriptores_juridicos) LIKE @qTerm OR
         LOWER(cita_jurisprudencial) LIKE @qTerm OR
@@ -74,12 +92,13 @@ router.get('/', async (req, res) => {
       params.fechaHasta = fecha_hasta.trim();
     }
 
+    const sourceTable = getFallosSource(anio);
     const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
 
     // Total count query
     const countSql = `
       SELECT COUNT(*) as total
-      FROM \`fallos-juridicos.fallos_publicos.sentencias_2026\`
+      FROM ${sourceTable}
       ${whereClause}
     `;
 
@@ -102,7 +121,7 @@ router.get('/', async (req, res) => {
         cita_jurisprudencial,
         texto_sentencia_preview,
         url_acceso_sentencia
-      FROM \`fallos-juridicos.fallos_publicos.sentencias_2026\`
+      FROM ${sourceTable}
       ${whereClause}
       ORDER BY fecha_sentencia DESC
       LIMIT ${limitNum} OFFSET ${offset}
@@ -127,17 +146,22 @@ router.get('/', async (req, res) => {
     });
   } catch (err) {
     console.error('Error in /api/fallos:', err);
-    res.status(500).json({ success: false, error: err.message });
+    res.status(500).json({ success: false, error: 'Error al consultar el archivo judicial' });
   }
 });
 
 // GET /api/fallos/filters - Valores únicos para filtros rápidos
 router.get('/filters', async (req, res) => {
   try {
+    const sourceTable = getFallosSource(req.query.anio);
     const sql = `
-      WITH cortes AS (
+      WITH base AS (
+        SELECT corte, tipo_recurso, materia
+        FROM ${sourceTable}
+      ),
+      cortes AS (
         SELECT corte, COUNT(*) as cnt
-        FROM \`fallos-juridicos.fallos_publicos.sentencias_2026\`
+        FROM base
         WHERE corte IS NOT NULL AND corte != ''
         GROUP BY corte
         ORDER BY cnt DESC
@@ -145,7 +169,7 @@ router.get('/filters', async (req, res) => {
       ),
       recursos AS (
         SELECT tipo_recurso, COUNT(*) as cnt
-        FROM \`fallos-juridicos.fallos_publicos.sentencias_2026\`
+        FROM base
         WHERE tipo_recurso IS NOT NULL AND tipo_recurso != ''
         GROUP BY tipo_recurso
         ORDER BY cnt DESC
@@ -153,7 +177,7 @@ router.get('/filters', async (req, res) => {
       ),
       materias AS (
         SELECT materia, COUNT(*) as cnt
-        FROM \`fallos-juridicos.fallos_publicos.sentencias_2026\`
+        FROM base
         WHERE materia IS NOT NULL AND materia != ''
         GROUP BY materia
         ORDER BY cnt DESC
@@ -175,17 +199,17 @@ router.get('/filters', async (req, res) => {
     res.json({ success: true, filters: filterData });
   } catch (err) {
     console.error('Error in /api/fallos/filters:', err);
-    res.status(500).json({ success: false, error: err.message });
+    res.status(500).json({ success: false, error: 'Error al consultar el archivo judicial' });
   }
 });
 
-// GET /api/fallos/:id - Detalle completo de una sentencia
+// GET /api/fallos/:id - Detalle completo de una sentencia (2025 o 2026)
 router.get('/:id', async (req, res) => {
   try {
     const { id } = req.params;
     const sql = `
       SELECT *
-      FROM \`fallos-juridicos.fallos_publicos.sentencias_2026\`
+      FROM ${getFallosSource()}
       WHERE id_fallo = @id
       LIMIT 1
     `;
@@ -196,7 +220,7 @@ router.get('/:id', async (req, res) => {
     res.json({ success: true, data: rows[0] });
   } catch (err) {
     console.error('Error in /api/fallos/:id:', err);
-    res.status(500).json({ success: false, error: err.message });
+    res.status(500).json({ success: false, error: 'Error al consultar el archivo judicial' });
   }
 });
 

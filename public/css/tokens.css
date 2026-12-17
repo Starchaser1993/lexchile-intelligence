@@ -57,6 +57,7 @@
   --shadow-toast: 0 4px 16px rgba(24, 24, 27, 0.12);
 
   /* Dimensiones Estructurales */
+  --ticker-height: 32px;
   --header-height: 64px;
   --tabs-height: 44px;
   --sidebar-width: 260px;

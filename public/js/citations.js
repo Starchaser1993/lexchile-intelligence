@@ -1,32 +1,42 @@
 // Generador de Citas Canónicas Forenses y Utilidades Procesales
 const Citations = (() => {
 
+  function unwrapDateValue(dateVal) {
+    if (!dateVal) return '';
+    if (typeof dateVal === 'object' && typeof dateVal.value === 'string') {
+      return dateVal.value;
+    }
+    return String(dateVal);
+  }
+
   function formatDateCL(dateStr) {
-    if (!dateStr) return '';
+    const raw = unwrapDateValue(dateStr);
+    if (!raw) return '';
     try {
-      const clean = String(dateStr).split('T')[0];
+      const clean = raw.split('T')[0];
       const parts = clean.split('-');
       if (parts.length === 3) {
         const d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
         return d.toLocaleDateString('es-CL', { day: 'numeric', month: 'long', year: 'numeric' });
       }
-      return dateStr;
+      return raw;
     } catch {
-      return dateStr;
+      return raw;
     }
   }
 
   function formatDateShortCL(dateStr) {
-    if (!dateStr) return '';
+    const raw = unwrapDateValue(dateStr);
+    if (!raw) return '';
     try {
-      const clean = String(dateStr).split('T')[0];
+      const clean = raw.split('T')[0];
       const parts = clean.split('-');
       if (parts.length === 3) {
         return `${parts[2]}/${parts[1]}/${parts[0]}`;
       }
-      return dateStr;
+      return raw;
     } catch {
-      return dateStr;
+      return raw;
     }
   }
 
@@ -115,7 +125,7 @@ const Citations = (() => {
         return `${c}, ${rol}${fecha ? `, ${fecha}` : ''}${data.resultado_recurso ? ` (${data.resultado_recurso})` : ''}.`;
       }
       if (style === 'academica') {
-        const corte = data.corte || 'Poder Judicial de Chile';
+        const corte = data.corte || data.tribunal || 'Poder Judicial de Chile';
         const fecha = formatDateCL(data.fecha_sentencia);
         const rol = data.rol_numero ? `Rol N° ${data.rol_numero}` : '';
         const carat = data.caratulado ? `, "${data.caratulado}"` : '';
@@ -207,15 +217,19 @@ const Citations = (() => {
     }
   }
 
-  function downloadTextFile(filename, text) {
-    const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+  function downloadBlob(filename, blob) {
     const link = document.createElement('a');
     link.href = URL.createObjectURL(blob);
     link.download = filename;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-    URL.revokeObjectURL(link.href);
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  }
+
+  function downloadTextFile(filename, text) {
+    const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+    downloadBlob(filename, blob);
   }
 
   return {
@@ -229,6 +243,7 @@ const Citations = (() => {
     generateDoctrinaJuridicaCitation,
     formatCitationByStyle,
     copyToClipboard,
+    downloadBlob,
     downloadTextFile
   };
 })();

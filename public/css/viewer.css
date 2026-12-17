@@ -28,7 +28,7 @@ body.drawer-open .drawer-backdrop {
 /* Contenedor del Drawer de Lectura */
 .reading-drawer {
   position: fixed;
-  top: calc(var(--header-height) + var(--tabs-height));
+  top: calc(var(--ticker-height) + var(--header-height) + var(--tabs-height));
   right: 0;
   bottom: 0;
   width: min(740px, 94vw);
@@ -317,6 +317,7 @@ body.drawer-open .drawer-backdrop {
   padding: 24px 28px 32px;
   overflow-y: auto;
   flex: 1;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   gap: 22px;
@@ -601,6 +602,39 @@ body.drawer-open .drawer-backdrop {
   justify-content: space-between;
   gap: 10px;
   flex-wrap: wrap;
+}
+
+.export-actions-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.export-group-label {
+  font-family: var(--font-sans);
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ink-muted);
+  margin-right: 2px;
+}
+
+.btn-action-docx {
+  border-color: var(--navy-judicial);
+  color: var(--navy-judicial);
+  background: var(--bg-surface);
+}
+
+.btn-action-docx:hover:not(:disabled) {
+  background: var(--navy-judicial);
+  color: #FFFFFF;
+}
+
+.export-actions-group .btn-action:disabled {
+  opacity: 0.65;
+  cursor: wait;
 }
 
 @media (max-width: 768px) {

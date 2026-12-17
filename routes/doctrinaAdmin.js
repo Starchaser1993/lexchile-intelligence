@@ -103,7 +103,7 @@ router.get('/', async (req, res) => {
     });
   } catch (err) {
     console.error('Error in /api/doctrina-admin:', err);
-    res.status(500).json({ success: false, error: err.message });
+    res.status(500).json({ success: false, error: 'Error al consultar la doctrina administrativa' });
   }
 });
 
@@ -124,7 +124,7 @@ router.get('/:id', async (req, res) => {
     res.json({ success: true, data: rows[0] });
   } catch (err) {
     console.error('Error in /api/doctrina-admin/:id:', err);
-    res.status(500).json({ success: false, error: err.message });
+    res.status(500).json({ success: false, error: 'Error al consultar la doctrina administrativa' });
   }
 });
 

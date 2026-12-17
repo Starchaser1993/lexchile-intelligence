@@ -2,11 +2,28 @@ const express = require('express');
 const router = express.Router();
 const { query } = require('../services/bigquery');
 
-// GET /api/causas - Búsqueda de expedientes y causas judiciales 2026
+// Fuente unificada de causas judiciales PJUD (2025 y 2026) con selección optimizada por año
+function getCausasSource(anio) {
+  const normalized = String(anio || '').trim();
+  if (normalized === '2025') {
+    return '`fallos-juridicos.causas.causas_2025`';
+  }
+  if (normalized === '2026') {
+    return '`fallos-juridicos.causas.causas_2026`';
+  }
+  return `(
+    SELECT * FROM \`fallos-juridicos.causas.causas_2026\`
+    UNION ALL
+    SELECT * FROM \`fallos-juridicos.causas.causas_2025\`
+  )`;
+}
+
+// GET /api/causas - Búsqueda de expedientes y causas judiciales (2025–2026)
 router.get('/', async (req, res) => {
   try {
     const {
       q,
+      anio,
       rit,
       ruc,
       tribunal,
@@ -87,11 +104,12 @@ router.get('/', async (req, res) => {
       params.fechaHasta = fecha_hasta.trim();
     }
 
+    const sourceTable = getCausasSource(anio);
     const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
 
     const countSql = `
       SELECT COUNT(*) as total
-      FROM \`fallos-juridicos.causas.causas_2026\`
+      FROM ${sourceTable}
       ${whereClause}
     `;
 
@@ -113,7 +131,7 @@ router.get('/', async (req, res) => {
         CAST(fecha_ingreso AS STRING) as fecha_ingreso,
         estado_causa,
         url_expediente
-      FROM \`fallos-juridicos.causas.causas_2026\`
+      FROM ${sourceTable}
       ${whereClause}
       ORDER BY fecha_ingreso DESC
       LIMIT ${limitNum} OFFSET ${offset}
@@ -138,24 +156,29 @@ router.get('/', async (req, res) => {
     });
   } catch (err) {
     console.error('Error in /api/causas:', err);
-    res.status(500).json({ success: false, error: err.message });
+    res.status(500).json({ success: false, error: 'Error al consultar los expedientes judiciales' });
   }
 });
 
 // GET /api/causas/filters - Filtros rápidos para causas
 router.get('/filters', async (req, res) => {
   try {
+    const sourceTable = getCausasSource(req.query.anio);
     const sql = `
-      WITH competencias AS (
+      WITH base AS (
+        SELECT competencia, tribunal, procedimiento
+        FROM ${sourceTable}
+      ),
+      competencias AS (
         SELECT competencia, COUNT(*) as cnt
-        FROM \`fallos-juridicos.causas.causas_2026\`
+        FROM base
         WHERE competencia IS NOT NULL AND competencia != ''
         GROUP BY competencia
         ORDER BY cnt DESC
       ),
       tribunales AS (
         SELECT tribunal, COUNT(*) as cnt
-        FROM \`fallos-juridicos.causas.causas_2026\`
+        FROM base
         WHERE tribunal IS NOT NULL AND tribunal != ''
         GROUP BY tribunal
         ORDER BY cnt DESC
@@ -163,7 +186,7 @@ router.get('/filters', async (req, res) => {
       ),
       procedimientos AS (
         SELECT procedimiento, COUNT(*) as cnt
-        FROM \`fallos-juridicos.causas.causas_2026\`
+        FROM base
         WHERE procedimiento IS NOT NULL AND procedimiento != ''
         GROUP BY procedimiento
         ORDER BY cnt DESC
@@ -185,17 +208,17 @@ router.get('/filters', async (req, res) => {
     res.json({ success: true, filters: filterData });
   } catch (err) {
     console.error('Error in /api/causas/filters:', err);
-    res.status(500).json({ success: false, error: err.message });
+    res.status(500).json({ success: false, error: 'Error al consultar los expedientes judiciales' });
   }
 });
 
-// GET /api/causas/:id - Detalle completo de una causa
+// GET /api/causas/:id - Detalle completo de una causa (2025 o 2026)
 router.get('/:id', async (req, res) => {
   try {
     const { id } = req.params;
     const sql = `
       SELECT *
-      FROM \`fallos-juridicos.causas.causas_2026\`
+      FROM ${getCausasSource()}
       WHERE id_causa = @id
       LIMIT 1
     `;
@@ -206,7 +229,7 @@ router.get('/:id', async (req, res) => {
     res.json({ success: true, data: rows[0] });
   } catch (err) {
     console.error('Error in /api/causas/:id:', err);
-    res.status(500).json({ success: false, error: err.message });
+    res.status(500).json({ success: false, error: 'Error al consultar los expedientes judiciales' });
   }
 });
 

@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Merriweather:ital,wght@0,300;0,400;0,700;1,300;1,400&display=swap" rel="stylesheet">
 
-  <!-- Estilos CSS Vainilla Personalizados conforme a AGENTS.md -->
+  <!-- Estilos de la interfaz -->
   <link rel="stylesheet" href="css/tokens.css">
   <link rel="stylesheet" href="css/layout.css">
   <link rel="stylesheet" href="css/components.css">
@@ -19,6 +19,21 @@
 <body>
 
   <div class="app-container">
+
+    <!-- Cintillo Superior de Aviso (Versión en Desarrollo) -->
+    <div class="dev-ticker-bar" role="status" aria-live="polite" title="Pasa el cursor para pausar el aviso">
+      <div class="dev-ticker-viewport">
+        <div class="dev-ticker-track">
+          <span class="dev-ticker-pill">
+            <span class="dev-ticker-dot" aria-hidden="true"></span>
+            Versión 1.0 · En desarrollo
+          </span>
+          <span>Página en su versión 1.0 en fase de desarrollo — Esta plataforma no corresponde a la versión definitiva</span>
+          <span class="dev-ticker-sep" aria-hidden="true">·</span>
+          <span>Algunas funciones y contenidos se encuentran en mejora continua</span>
+        </div>
+      </div>
+    </div>
 
     <!-- Cabecera Editorial Institucional -->
     <header class="app-header">
@@ -37,9 +52,9 @@
         <button type="button" class="btn-toggle-filters" onclick="App.toggleMobileFilters()" aria-label="Mostrar u ocultar filtros">
           Filtros
         </button>
-        <div class="corpus-counter" title="Total de registros indexados en Google BigQuery">
+        <div class="corpus-counter" title="Total de registros disponibles en el archivo">
           <span class="corpus-dot" aria-hidden="true"></span>
-          <span class="counter-value" id="totalCorpusCounter">505.561</span>
+          <span class="counter-value" id="totalCorpusCounter">1.001.654</span>
           <span class="counter-label">Registros</span>
         </div>
       </div>
@@ -49,12 +64,12 @@
     <nav class="nav-tabs-bar" aria-label="Módulos Jurídicos">
       <button class="nav-tab-btn active" data-tab="fallos" onclick="App.switchTab('fallos')">
         <span>Jurisprudencia PJUD</span>
-        <span class="tab-badge" id="tabBadgeFallos">186.095</span>
+        <span class="tab-badge" id="tabBadgeFallos">476.544</span>
       </button>
 
       <button class="nav-tab-btn" data-tab="causas" onclick="App.switchTab('causas')">
-        <span>Expedientes 2026</span>
-        <span class="tab-badge" id="tabBadgeCausas">131.414</span>
+        <span>Expedientes Judiciales</span>
+        <span class="tab-badge" id="tabBadgeCausas">339.672</span>
       </button>
 
       <button class="nav-tab-btn" data-tab="especiales" onclick="App.switchTab('especiales')">

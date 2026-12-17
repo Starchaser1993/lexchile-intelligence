@@ -59,16 +59,18 @@ const UI = (() => {
     const resClass = isAcogido ? 'badge-resultado-acogido' : 'badge-resultado-rechazado';
     const isSelected = selectedId && String(selectedId) === String(f.id_fallo);
 
+    const organo = f.corte || f.tribunal;
+
     return `
       <article class="legal-card ${isSelected ? 'is-selected' : ''}" role="listitem" data-id="${escapeHtml(f.id_fallo)}" data-type="fallo">
         <div class="card-header">
           <div class="badge-cluster">
-            ${f.corte ? `<span class="badge badge-corte">${escapeHtml(f.corte)}</span>` : ''}
+            ${organo ? `<span class="badge badge-corte">${escapeHtml(organo)}</span>` : ''}
             ${f.sala ? `<span class="badge badge-tribunal">${escapeHtml(f.sala)}</span>` : ''}
             ${f.tipo_recurso ? `<span class="badge badge-recurso">${escapeHtml(f.tipo_recurso)}</span>` : ''}
             ${f.resultado_recurso ? `<span class="badge ${resClass}">${escapeHtml(f.resultado_recurso)}</span>` : ''}
           </div>
-          <time class="badge-date">${escapeHtml(dateFormatted || f.fecha_sentencia || '2026')}</time>
+          <time class="badge-date">${escapeHtml(dateFormatted || f.fecha_sentencia || 'Sin fecha')}</time>
         </div>
 
         <h3 class="card-title" onclick="App.openDetail('fallo', '${escapeHtml(f.id_fallo)}')">
@@ -109,7 +111,7 @@ const UI = (() => {
     `;
   }
 
-  // Ficha Bibliográfica: Expediente Judicial 2026
+  // Ficha Bibliográfica: Expediente Judicial
   function renderCausaCard(c, selectedId = null) {
     const citation = Citations.generateCausaCitation(c);
     const dateFormatted = Citations.formatDateCL(c.fecha_ingreso);
@@ -123,11 +125,11 @@ const UI = (() => {
             ${c.ruc ? `<span class="badge badge-tribunal">RUC ${escapeHtml(c.ruc)}</span>` : ''}
             ${c.competencia ? `<span class="badge badge-seal">${escapeHtml(c.competencia)}</span>` : ''}
           </div>
-          <time class="badge-date">Ingreso: ${escapeHtml(dateFormatted || c.fecha_ingreso || '2026')}</time>
+          <time class="badge-date">Ingreso: ${escapeHtml(dateFormatted || c.fecha_ingreso || 'Sin fecha')}</time>
         </div>
 
         <h3 class="card-title" onclick="App.openDetail('causa', '${escapeHtml(c.id_causa)}')">
-          ${escapeHtml(c.caratulado || 'Causa judicial 2026')}
+          ${escapeHtml(c.caratulado || 'Causa judicial')}
         </h3>
 
         <div class="card-parties-row">

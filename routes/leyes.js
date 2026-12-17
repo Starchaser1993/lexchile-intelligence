@@ -35,8 +35,13 @@ router.get('/', async (req, res) => {
     }
 
     if (tipo_norma && tipo_norma.trim()) {
-      conditions.push(`LOWER(tipo_norma) LIKE @tipoTerm`);
-      params.tipoTerm = `%${tipo_norma.trim().toLowerCase()}%`;
+      const tipoNorm = tipo_norma.trim().toLowerCase();
+      if (tipoNorm === 'código' || tipoNorm === 'codigo') {
+        conditions.push(`(LOWER(tipo_norma) LIKE '%código%' OR LOWER(titulo_norma) LIKE '%código%')`);
+      } else {
+        conditions.push(`LOWER(tipo_norma) LIKE @tipoTerm`);
+        params.tipoTerm = `%${tipoNorm}%`;
+      }
     }
 
     if (organismo && organismo.trim()) {
@@ -105,7 +110,7 @@ router.get('/', async (req, res) => {
     });
   } catch (err) {
     console.error('Error in /api/leyes:', err);
-    res.status(500).json({ success: false, error: err.message });
+    res.status(500).json({ success: false, error: 'Error al consultar la legislación vigente' });
   }
 });
 
@@ -129,7 +134,7 @@ router.get('/codigos', async (req, res) => {
     res.json({ success: true, codigos: rows });
   } catch (err) {
     console.error('Error in /api/leyes/codigos:', err);
-    res.status(500).json({ success: false, error: err.message });
+    res.status(500).json({ success: false, error: 'Error al consultar la legislación vigente' });
   }
 });
 
@@ -150,7 +155,7 @@ router.get('/:id', async (req, res) => {
     res.json({ success: true, data: rows[0] });
   } catch (err) {
     console.error('Error in /api/leyes/:id:', err);
-    res.status(500).json({ success: false, error: err.message });
+    res.status(500).json({ success: false, error: 'Error al consultar la legislación vigente' });
   }
 });
 

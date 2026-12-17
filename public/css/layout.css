@@ -6,14 +6,98 @@
   background-color: var(--bg-paper);
 }
 
+/* Cintillo Superior Tipo Cartel Electrónico (Aviso Versión en Desarrollo) */
+.dev-ticker-bar {
+  height: var(--ticker-height);
+  background: linear-gradient(90deg, #1B365D 0%, #244775 50%, #1B365D 100%);
+  color: #F7F5EE;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+  position: sticky;
+  top: 0;
+  z-index: 110;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  user-select: none;
+}
+
+.dev-ticker-viewport {
+  width: 100%;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 7%, #000 93%, transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0%, #000 7%, #000 93%, transparent 100%);
+}
+
+.dev-ticker-track {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  white-space: nowrap;
+  padding-left: 100%;
+  font-family: var(--font-sans);
+  font-size: 0.77rem;
+  font-weight: 500;
+  letter-spacing: 0.025em;
+  will-change: transform;
+  animation: devTickerScroll 48s linear infinite;
+}
+
+.dev-ticker-bar:hover .dev-ticker-track {
+  animation-play-state: paused;
+}
+
+.dev-ticker-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 1px 8px;
+  border-radius: var(--radius-xs);
+  background: rgba(251, 240, 178, 0.16);
+  border: 1px solid rgba(251, 240, 178, 0.42);
+  color: #FBF0B2;
+  font-size: 0.67rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.dev-ticker-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #F4D573;
+  box-shadow: 0 0 6px rgba(244, 213, 115, 0.75);
+}
+
+.dev-ticker-sep {
+  color: rgba(251, 240, 178, 0.65);
+}
+
+@keyframes devTickerScroll {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dev-ticker-track {
+    animation: none;
+    padding-left: 16px;
+  }
+}
+
 /* Cabecera Editorial Institucional */
 .app-header {
   height: var(--header-height);
   background: var(--bg-surface);
-  border-top: 3px solid var(--navy-judicial);
   border-bottom: 1px solid var(--border-stone);
   position: sticky;
-  top: 0;
+  top: var(--ticker-height);
   z-index: 100;
   display: flex;
   align-items: center;
@@ -150,7 +234,7 @@
   gap: 2px;
   overflow-x: auto;
   position: sticky;
-  top: var(--header-height);
+  top: calc(var(--ticker-height) + var(--header-height));
   z-index: 95;
   height: var(--tabs-height);
 }
@@ -206,7 +290,7 @@
 .main-workspace {
   display: grid;
   grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
-  min-height: calc(100vh - var(--header-height) - var(--tabs-height));
+  min-height: calc(100vh - var(--ticker-height) - var(--header-height) - var(--tabs-height));
   position: relative;
   transition: grid-template-columns var(--transition-normal);
 }
@@ -226,9 +310,9 @@ body.drawer-open .main-workspace {
   flex-direction: column;
   gap: 18px;
   overflow-y: auto;
-  max-height: calc(100vh - var(--header-height) - var(--tabs-height));
+  max-height: calc(100vh - var(--ticker-height) - var(--header-height) - var(--tabs-height));
   position: sticky;
-  top: calc(var(--header-height) + var(--tabs-height));
+  top: calc(var(--ticker-height) + var(--header-height) + var(--tabs-height));
 }
 
 .filters-header {
@@ -315,7 +399,7 @@ body.drawer-open .main-workspace {
   .filters-sidebar {
     display: none;
     position: fixed;
-    top: calc(var(--header-height) + var(--tabs-height));
+    top: calc(var(--ticker-height) + var(--header-height) + var(--tabs-height));
     left: 0;
     bottom: 0;
     z-index: 150;
